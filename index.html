@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chequeo Carretilla Elevadora</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1e3a5f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #1e3a5f;
+      --ok: #15803d;
+      --nook: #b91c1c;
+      --na: #475569;
+      --text: #0f172a;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 48px;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.9; }
+    .banner-cola {
+      display: none;
+      background: #fef3c7;
+      color: #92400e;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-bottom: 1px solid #f59e0b;
+      text-align: center;
+    }
+    main { max-width: 680px; margin: 14px auto; padding: 0 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: var(--primary);
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 6px;
+    }
+    label.campo {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-top: 12px;
+    }
+    input[type="text"], input[type="date"], select, textarea {
+      width: 100%;
+      padding: 12px;
+      margin-top: 5px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    .item {
+      padding: 12px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .item:last-child { border-bottom: none; padding-bottom: 0; }
+    .item-title {
+      font-size: 0.95rem;
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+    .opciones {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .opciones label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 6px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      user-select: none;
+      background: #f8fafc;
+    }
+    .opciones input { display: none; }
+    .opciones label:has(input[value="OK"]:checked) {
+      background: #dcfce7;
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+    .opciones label:has(input[value="NO OK"]:checked) {
+      background: #fee2e2;
+      border-color: var(--nook);
+      color: var(--nook);
+    }
+    .opciones label:has(input[value="N/A"]:checked) {
+      background: #e2e8f0;
+      border-color: var(--na);
+      color: var(--na);
+    }
+    canvas {
+      width: 100%;
+      height: 160px;
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+      touch-action: none;
+      margin-top: 8px;
+    }
+    .btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:disabled { opacity: 0.6; }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+      padding: 10px;
+      font-size: 0.9rem;
+      margin-top: 8px;
+    }
+    .btn-sync {
+      background: #d97706;
+      color: #fff;
+      padding: 10px;
+      font-size: 0.9rem;
+      margin-top: 8px;
+    }
+    #mensajeEstado {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Inspección Diaria de Carretilla</h1>
+    <p>Control obligatorio previo al inicio del turno</p>
+  </header>
+
+  <div id="bannerCola" class="banner-cola">
+    Tienes <span id="contadorCola">0</span> parte(s) pendiente(s) por falta de cobertura.
+    <button type="button" class="btn btn-sync" id="btnReintentarCola">Enviar partes pendientes ahora</button>
+  </div>
+
+  <main>
+    <form id="formInspeccion">
+      <div class="card">
+        <h2>Identificación del Turno y Máquina</h2>
+        <label class="campo">Fecha
+          <input type="date" id="fecha" required />
+        </label>
+        <label class="campo">Turno
+          <select id="turno" required>
+            <option value="">Selecciona turno...</option>
+            <option value="Mañana">Mañana</option>
+            <option value="Tarde">Tarde</option>
+            <option value="Noche">Noche</option>
+          </select>
+        </label>
+        <label class="campo">Carretillero (Nombre y apellidos)
+          <input type="text" id="operador" placeholder="Ej. Juan García" required />
+        </label>
+        <label class="campo">Código / Matrícula de Carretilla
+          <input type="text" id="carretilla" placeholder="Ej. CAR-01" required />
+        </label>
+        <label class="campo">Tipo de carretilla
+          <select id="tipoMaquina">
+            <option value="Eléctrica">Eléctrica</option>
+            <option value="Motor térmico (Diésel / GLP / Gasolina)">Motor térmico (Diésel / GLP / Gasolina)</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="listaBloques"></div>
+
+      <div class="card">
+        <h2>Observaciones y Firma del Carretillero</h2>
+        <label class="campo">Observaciones / Incidencias detectadas
+          <textarea id="observaciones" rows="3" placeholder="Describe cualquier fallo, fuga o anomalía detectada..."></textarea>
+        </label>
+        <label class="campo">Firma del operador (dibuja con el dedo)</label>
+        <canvas id="canvasFirma"></canvas>
+        <button type="button" class="btn btn-secondary" id="btnLimpiarFirma">Borrar firma</button>
+
+        <button type="submit" class="btn btn-primary" id="btnEnviar">
+          Enviar informe de inspección
+        </button>
+        <div id="mensajeEstado"></div>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    const EMAIL_DESTINO = "brachocurso2306@gmail.com";
+    const COLA_KEY = "partes_pendientes_carretillas";
+
+    const BLOQUES = [
+      {
+        titulo: "1. Inspección Visual del Chasis y Estructura Externa",
+        items: [
+          "Estado general del chasis: ausencia de grietas, deformaciones u otros defectos estructurales en el chasis y soportes.",
+          "Estructura de protección (ROPS / FOPS): techo protector contra caída de objetos y pórtico de seguridad sin grietas, fisuras ni deformaciones en fijaciones.",
+          "Elementos de protección y tapas: correcta posición y fijación de todos los protectores, tapas y tapones."
+        ]
+      },
+      {
+        titulo: "2. Neumáticos y Ruedas",
+        items: [
+          "Presión y estado de la banda de rodadura: presión correcta y superficie sin desgastes anómalos, grietas ni cortes.",
+          "Fijación de ruedas: apriete correcto de tuercas o tornillos de fijación de llantas y ruedas."
+        ]
+      },
+      {
+        titulo: "3. Sistema de Elevación e Horquillas",
+        items: [
+          "Brazos de horquilla o implemento: correcta posición y fijación; sin deformaciones permanentes, desgastes excesivos ni grietas en talón o soportes.",
+          "Cadenas de elevación e hidráulica: cadenas en buen estado; tuberías y latiguillos hidráulicos sin roces o deterioro visible."
+        ]
+      },
+      {
+        titulo: "4. Niveles y Fugas de Fluidos",
+        items: [
+          "Ausencia de fugas: sin goteos o fugas de aceite hidráulico, combustible o refrigerante bajo la carretilla o conducciones.",
+          "Comprobación de niveles: aceite hidráulico, líquido de frenos, refrigerante y fluidos de engrase."
+        ]
+      },
+      {
+        titulo: "5. Fuente de Alimentación y Motor",
+        items: [
+          "Motor térmico (Diésel / GLP / Gasolina): nivel de combustible (llenado con motor parado) y dispositivo apagallamas si opera en zonas con riesgo.",
+          "Carretillas eléctricas: fijación del acumulador, aislamiento y fijación de bornas/conexiones de batería y nivel de electrolito."
+        ]
+      },
+      {
+        titulo: "6. Puesto de Conducción y Dispositivos de Seguridad",
+        items: [
+          "Acondicionamiento del puesto: zona del conductor limpia y libre de objetos o herramientas sueltas que puedan bloquear mandos.",
+          "Asiento y sistema de retención: asiento regulado y cinturón de seguridad o dispositivo de retención ajustado.",
+          "Placas e instrucciones: placas de capacidad de carga, diagramas, pictogramas de aviso y manual presentes, limpios y legibles.",
+          "Espejos retrovisores y visibilidad: espejos (central y laterales) y superficies acristaladas limpios y ajustados."
+        ]
+      },
+      {
+        titulo: "7. Comprobaciones Funcionales (al conectar la máquina)",
+        items: [
+          "Dispositivos sonoros y luminosos: bocina/claxon, claxon de marcha atrás, girófaro y luces.",
+          "Mandos y dirección: respuesta precisa de mandos de elevación/inclinación y sistema de dirección.",
+          "Sistema de frenado: eficacia del freno de servicio y del freno de estacionamiento.",
+          "Dispositivo de paro de emergencia: interruptor o seta de paro de emergencia operativo."
+        ]
+      }
+    ];
+
+    document.getElementById("fecha").valueAsDate = new Date();
+
+    const contenedor = document.getElementById("listaBloques");
+    let totalItems = 0;
+
+    BLOQUES.forEach((bloque) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `<h2>${bloque.titulo}</h2>`;
+
+      bloque.items.forEach((texto) => {
+        totalItems++;
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+          <div class="item-title"><strong>${totalItems}.</strong> ${texto}</div>
+          <div class="opciones">
+            <label><input type="radio" name="p_${totalItems}" value="OK" required /> OK</label>
+            <label><input type="radio" name="p_${totalItems}" value="NO OK" /> NO OK</label>
+            <label><input type="radio" name="p_${totalItems}" value="N/A" /> N/A</label>
+          </div>
+        `;
+        card.appendChild(div);
+      });
+
+      contenedor.appendChild(card);
+    });
+
+    const canvas = document.getElementById("canvasFirma");
+    const ctx = canvas.getContext("2d");
+    let pintando = false;
+    let firmado = false;
+
+    function redimensionarCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#0f172a";
+    }
+    redimensionarCanvas();
+    window.addEventListener("resize", redimensionarCanvas);
+
+    function coordenadas(e) {
+      const r = canvas.getBoundingClientRect();
+      const punto = e.touches ? e.touches[0] : e;
+      return { x: punto.clientX - r.left, y: punto.clientY - r.top };
+    }
+
+    canvas.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      pintando = true;
+      firmado = true;
+      const p = coordenadas(e);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+    }, { passive: false });
+
+    canvas.addEventListener("touchmove", (e) => {
+      if (!pintando) return;
+      e.preventDefault();
+      const p = coordenadas(e);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    }, { passive: false });
+
+    window.addEventListener("touchend", () => { pintando = false; });
+
+    canvas.addEventListener("mousedown", (e) => {
+      pintando = true;
+      firmado = true;
+      const p = coordenadas(e);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+    });
+    canvas.addEventListener("mousemove", (e) => {
+      if (!pintando) return;
+      const p = coordenadas(e);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    });
+    window.addEventListener("mouseup", () => { pintando = false; });
+
+    document.getElementById("btnLimpiarFirma").addEventListener("click", () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      firmado = false;
+    });
+
+    function obtenerCola() {
+      try {
+        return JSON.parse(localStorage.getItem(COLA_KEY) || "[]");
+      } catch { return []; }
+    }
+
+    function guardarCola(lista) {
+      localStorage.setItem(COLA_KEY, JSON.stringify(lista));
+      actualizarBannerCola();
+    }
+
+    function actualizarBannerCola() {
+      const cola = obtenerCola();
+      const banner = document.getElementById("bannerCola");
+      document.getElementById("contadorCola").textContent = cola.length;
+      banner.style.display = cola.length > 0 ? "block" : "none";
+    }
+
+    async function enviarPayload(payload) {
+      const resp = await fetch(`https://formsubmit.co/ajax/${EMAIL_DESTINO}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!resp.ok) throw new Error("Fallo de red");
+      return await resp.json();
+    }
+
+    async function procesarColaPendiente() {
+      const cola = obtenerCola();
+      if (cola.length === 0 || !navigator.onLine) return;
+
+      const restantes = [];
+      for (const item of cola) {
+        try {
+          await enviarPayload(item);
+        } catch {
+          restantes.push(item);
+        }
+      }
+      guardarCola(restantes);
+      if (restantes.length === 0) {
+        mostrarMensaje("Todos los partes pendientes se han enviado a tu correo.", "#dcfce7", "#15803d");
+      }
+    }
+
+    window.addEventListener("online", procesarColaPendiente);
+    document.getElementById("btnReintentarCola").addEventListener("click", procesarColaPendiente);
+    actualizarBannerCola();
+
+    function mostrarMensaje(texto, bg, color) {
+      const el = document.getElementById("mensajeEstado");
+      el.style.display = "block";
+      el.style.background = bg;
+      el.style.color = color;
+      el.textContent = texto;
+    }
+
+    document.getElementById("formInspeccion").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!firmado) {
+        mostrarMensaje("Debes firmar con el dedo antes de enviar el parte.", "#fee2e2", "#b91c1c");
+        return;
+      }
+
+      const fecha = document.getElementById("fecha").value;
+      const turno = document.getElementById("turno").value;
+      const operador = document.getElementById("operador").value.trim();
+      const carretilla = document.getElementById("carretilla").value.trim().toUpperCase();
+      const tipoMaquina = document.getElementById("tipoMaquina").value;
+      const observaciones = document.getElementById("observaciones").value.trim() || "Ninguna";
+
+      let lineas = [];
+      let fallos = 0;
+      let idx = 0;
+
+      BLOQUES.forEach((bloque) => {
+        lineas.push(`\n=== ${bloque.titulo} ===`);
+        bloque.items.forEach((texto) => {
+          idx++;
+          const estado = document.querySelector(`input[name="p_${idx}"]:checked`).value;
+          if (estado === "NO OK") fallos++;
+          lineas.push(`[${estado}] ${idx}. ${texto}`);
+        });
+      });
+
+      const alerta = fallos > 0 ? `ALERTA: ${fallos} FALLO(S) DETECTADO(S)` : "APTA PARA USO (0 FALLOS)";
+
+      const payload = {
+        _subject: `[${alerta}] Carretilla ${carretilla} | ${fecha} (${turno}) - ${operador}`,
+        Estado_General: alerta,
+        Fecha: fecha,
+        Turno: turno,
+        Carretillero: operador,
+        Carretilla: carretilla,
+        Tipo: tipoMaquina,
+        Observaciones: observaciones,
+        Firma_Operador: "FIRMADO DIGITALMENTE EN DISPOSITIVO MÓVIL",
+        Detalle_Inspeccion: lineas.join("\n")
+      };
+
+      const btn = document.getElementById("btnEnviar");
+      btn.disabled = true;
+      mostrarMensaje("Enviando parte de inspección...", "#e0f2fe", "#0369a1");
+
+      try {
+        await enviarPayload(payload);
+        mostrarMensaje("Informe enviado correctamente a " + EMAIL_DESTINO, "#dcfce7", "#15803d");
+        e.target.reset();
+        document.getElementById("fecha").valueAsDate = new Date();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        firmado = false;
+      } catch {
+        const cola = obtenerCola();
+        cola.push(payload);
+        guardarCola(cola);
+        mostrarMensaje(
+          "Sin cobertura móvil ahora mismo. El parte se ha guardado en el teléfono y se enviará en cuanto recupere señal.",
+          "#fef3c7",
+          "#92400e"
+        );
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+</html>
